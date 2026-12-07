@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FileVersionKeeper.Core;
 
 public sealed record Checksum(string Type, string Value);
@@ -13,7 +15,10 @@ public sealed record FileMetadata(
     string? RemovingDate,
     long Size,
     IReadOnlyList<Checksum> Checksums,
-    LocationInfo? Location = null);
+    LocationInfo? Location = null,
+    IReadOnlyList<Checksum>? InferredChecksums = null);
+
+public abstract record DatabaseNode;
 
 public sealed record FileNode(
     string Type,
@@ -23,14 +28,25 @@ public sealed record FileNode(
     string? CreationDate,
     string? RemovingDate,
     LocationInfo? Location,
-    IReadOnlyList<FileMetadata> History);
+    IReadOnlyList<FileMetadata> History,
+    IReadOnlyList<Checksum>? InferredChecksums = null) : DatabaseNode;
 
+[method: JsonConstructor]
 public sealed record FolderNode(
     string Type,
     string Name,
-    IReadOnlyList<object> Files);
+    IReadOnlyList<DatabaseNode> Files) : DatabaseNode
+{
+    public FolderNode(string type, string name, IReadOnlyList<object> files)
+        : this(type, name, files.Cast<DatabaseNode>().ToArray()) { }
+}
 
+[method: JsonConstructor]
 public sealed record DatabaseRoot(
     string Type,
     string Name,
-    IReadOnlyList<object> Files);
+    IReadOnlyList<DatabaseNode> Files)
+{
+    public DatabaseRoot(string type, string name, IReadOnlyList<object> files)
+        : this(type, name, files.Cast<DatabaseNode>().ToArray()) { }
+}
