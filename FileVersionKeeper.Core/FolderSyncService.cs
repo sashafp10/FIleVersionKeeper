@@ -87,9 +87,9 @@ public sealed class FolderSyncService
                 continue;
             }
 
-            var candidates = unmatchedEntries.Where(pair => SameIdentity(pair.Value, file)).ToArray();
-            var competing = unmatchedFiles.Count(pair => SameIdentity(pair.Value, file));
-            if (candidates.Length == 1 && competing == 1)
+            var candidates = unmatchedEntries.Where(pair => SameIdentity(pair.Value, file)).Take(2).ToArray();
+            if (candidates.Length == 1 &&
+                unmatchedFiles.Where(pair => SameIdentity(pair.Value, file)).Take(2).Count() == 1)
             {
                 entries.Remove(candidates[0].Key);
                 entries[path] = Refresh(candidates[0].Value, file);
