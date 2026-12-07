@@ -1,0 +1,9 @@
+# Video adapters
+
+`ExternalVideoProcessor.HandBrakeCli` and `.Ffmpeg` require FFprobe on PATH (or an injected `IMediaProbe`). Both use H.264, Matroska and quality 22 by default; supported codecs are H.264 and H.265/HEVC, and containers are MP4 and Matroska. Hardware mode explicitly selects Intel QSV encoding; it requires a compatible tool build and device, and does not fall back to software. FFmpeg QSV quality is an integer from 1 to 51; other quality settings range from 0 to 51. Lower values generally mean higher quality.
+
+Resolution may be `Same as original`, `2K`, `4K`, or a percentage greater than 0 and at most 400. 2K and 4K fit the source aspect ratio into 2048×1080 and 3840×2160 boxes respectively (rotated for portrait), with even output dimensions. `VideoResolution.Assess` reports the actual target and change. Upscaling of any target requires `AllowUpscaling`; the processor probes the input itself and enforces this again. Videos with non-square pixels or rotation metadata are rejected rather than classified incorrectly.
+
+Arguments are passed individually without a shell. Existing output paths are rejected; successful execution also requires a nonempty output, readable video metadata, and the requested dimensions. Failed or cancelled jobs may leave partial output files, which are not deleted automatically. Results preserve the process exit code and both output streams; cancellation throws `OperationCanceledException` after terminating the process tree. Failure to launch or validate returns a failed result; exit code -1 denotes a failure outside the processor process. Probe validation is not visual verification and does not authorize deleting originals.
+
+The current UI and batch orchestration are separate tasks and do not yet expose these options or wire up this contract. HandBrakeCLI and QSV availability depends on the local installation and hardware.
