@@ -101,6 +101,50 @@ public sealed class UiWorkflowTests : IDisposable
     }
 
     [Fact]
+    public void MissingSettingsUseSafeDefaults()
+    {
+        // Arrange
+        var store = new UiSettingsStore(Path.Combine(_root, "missing", "settings.json"));
+
+        // Act
+        var settings = store.Load();
+
+        // Assert
+        Assert.Equal(JsonStorageFormat.Compact, Workflow.Format(settings));
+        Assert.Equal(0, settings.Processor);
+        Assert.Equal(0, settings.Verifier);
+        Assert.Equal("10", settings.Reduction);
+        Assert.Equal("SHA-256", settings.Checksums);
+        Assert.Equal("HandBrakeCLI", settings.HandBrake);
+    }
+
+    [Theory]
+    [InlineData("{\"Reduction\":null}")]
+    [InlineData("{\"Processor\":99}")]
+    [InlineData("{\"UnknownFuturePreference\":true}")]
+    public void InvalidSettingsAreReportedAndPreserved(string json)
+    {
+        // Arrange
+        var path = Path.Combine(_root, "settings.json");
+        File.WriteAllText(path, json);
+        var store = new UiSettingsStore(path);
+
+        // Act / Assert
+        Assert.ThrowsAny<Exception>(() => store.Load());
+        Assert.Equal(json, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void SettingsReadErrorsAreNotTreatedAsMissing()
+    {
+        // Arrange
+        var store = new UiSettingsStore(_root);
+
+        // Act / Assert
+        Assert.ThrowsAny<Exception>(() => store.Load());
+    }
+
+    [Fact]
     public async Task RunReportsVerificationFailureAndRetainsOriginalWithAutoDelete()
     {
         // Arrange
@@ -109,16 +153,21 @@ public sealed class UiWorkflowTests : IDisposable
         var settings = new UiSettings { Root = _root, Scope = file };
         var request = Workflow.CreateRequest(settings, true, false);
         var progress = new CaptureProgress();
+        var console = new StringWriter();
+        using var logger = new SessionLogger(Path.Combine(_root, "logs"), console);
 
         // Act
         var results = await Workflow.RunAsync(settings, request, progress, CancellationToken.None,
-            new FakeProcessor(), new RejectingVerifier());
+            new FakeProcessor(), new RejectingVerifier(), logger);
 
         // Assert
         Assert.False(Assert.Single(results).Success);
         Assert.Contains("Verification failed", Assert.Single(progress.Items).Message);
         Assert.True(File.Exists(file));
         Assert.False(File.Exists(Path.Combine(_root, JsonDatabase.FileName)));
+        Assert.Contains("processor passed", console.ToString());
+        Assert.Contains("verification failed", console.ToString());
+        Assert.Contains("original retained", console.ToString());
     }
 
     [Fact]
