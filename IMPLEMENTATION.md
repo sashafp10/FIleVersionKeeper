@@ -76,7 +76,7 @@ Install the .NET 9 SDK and run from the repository root:
 
 ```sh
 dotnet build FileVersionKeeper.sln
-dotnet test FileVersionKeeper.Tests/FileVersionKeeper.Tests.csproj
+dotnet test FileVersionKeeper.sln
 dotnet run --project FileVersionKeeper.UI/FileVersionKeeper.UI.csproj
 ```
 
@@ -98,3 +98,19 @@ or running multiple instances on the same root.
 ## Remaining Phase 1 Work
 
 - Publish Windows and Linux build artifacts and verify on both platforms.
+
+## Integration validation (Task 7)
+
+- On Linux, a clean restore and solution build/test passed with .NET SDK 9.0.124;
+  the application opened a visible window on an existing desktop display.
+- The integration tests exercise the UI workflow, real processor, probe, verifier,
+  checksum and database wiring with fake tools, including failed verification,
+  insufficient reduction, disabled auto-delete and successful replacement. A Unix
+  smoke test also launches fake executable tools through the production process
+  runners; it requires `/bin/sh`, `head` and `/dev/zero` and is not run on Windows.
+- Windows startup and HandBrakeCLI were unavailable in this environment. Installed
+  FFmpeg/FFprobe and Ollama were identified, but no vision-capable Ollama model was
+  installed; real media processing, hardware encoding and Ollama verification were
+  not validated in this pass.
+- The .NET 9.0.124 compiler emitted CS9057 warnings because the Avalonia 12.2.1
+  analyzers reference a newer compiler; the build and tests still passed.
