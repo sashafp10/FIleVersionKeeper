@@ -216,14 +216,16 @@ public sealed class FolderSyncService
         }
         if (entries.Keys.Any(folders.Contains))
             throw new InvalidDataException("A database file and folder occupy the same path.");
+        var foldersByParent = folders.ToLookup(f => Path.GetDirectoryName(f) ?? "", PathComparer);
+        var filesByParent = entries.ToLookup(e => Path.GetDirectoryName(e.Key) ?? "", PathComparer);
         return Children("");
 
         IReadOnlyList<DatabaseNode> Children(string parent)
         {
             var children = new List<DatabaseNode>();
-            foreach (var folder in folders.Where(f => PathComparer.Equals(Path.GetDirectoryName(f) ?? "", parent)).OrderBy(f => f, PathComparer))
+            foreach (var folder in foldersByParent[parent].OrderBy(f => f, PathComparer))
                 children.Add(new FolderNode("folder", Path.GetFileName(folder), Children(folder)));
-            foreach (var file in entries.Where(e => PathComparer.Equals(Path.GetDirectoryName(e.Key) ?? "", parent)).OrderBy(e => e.Key, PathComparer))
+            foreach (var file in filesByParent[parent].OrderBy(e => e.Key, PathComparer))
                 children.Add(file.Value);
             return children;
         }
