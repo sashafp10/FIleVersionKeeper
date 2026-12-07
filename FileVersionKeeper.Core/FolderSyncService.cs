@@ -32,7 +32,7 @@ public sealed class FolderSyncService
         var entries = new Dictionary<string, FileNode>(PathComparer);
         var conflicts = new List<string>();
 
-        foreach (var path in databases.OrderBy(p => p == rootDatabase ? 0 : 1).ThenBy(p => p, PathComparer))
+        foreach (var path in databases.OrderBy(p => PathComparer.Equals(p, rootDatabase) ? 0 : 1).ThenBy(p => p, PathComparer))
         {
             var db = _database.Read(path);
             var prefix = Path.GetRelativePath(root, Path.GetDirectoryName(path)!);
