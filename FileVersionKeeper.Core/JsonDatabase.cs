@@ -129,6 +129,18 @@ public sealed class JsonDatabase
             var size = element.EnumerateObject().FirstOrDefault(p => p.Name.Equals("size", StringComparison.OrdinalIgnoreCase)).Value;
             if (size.ValueKind != JsonValueKind.Number || !size.TryGetInt64(out _))
                 throw new JsonException("A file must have an integer size.");
+            var history = element.EnumerateObject().FirstOrDefault(p => p.Name.Equals("history", StringComparison.OrdinalIgnoreCase)).Value;
+            if (history.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in history.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object)
+                        throw new JsonException("A history entry must be an object.");
+                    var historySize = item.EnumerateObject().FirstOrDefault(p => p.Name.Equals("size", StringComparison.OrdinalIgnoreCase)).Value;
+                    if (historySize.ValueKind != JsonValueKind.Number || !historySize.TryGetInt64(out _))
+                        throw new JsonException("A history entry must have an integer size.");
+                }
+            }
             var file = JsonSerializer.Deserialize<FileNode>(json, options)!;
             return file with
             {
