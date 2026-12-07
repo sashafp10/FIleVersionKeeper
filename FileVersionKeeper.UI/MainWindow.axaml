@@ -1,89 +1,59 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="FileVersionKeeper.UI.MainWindow"
-        Title="FileVersionKeeper"
-        Width="920"
-        Height="620">
-  <Grid RowDefinitions="Auto,*,Auto" Margin="16">
-    <TextBlock Grid.Row="0"
-               Text="FileVersionKeeper"
-               FontSize="24"
-               FontWeight="SemiBold"
-               Margin="0,0,0,12"/>
-
-    <TabControl Grid.Row="1">
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FileVersionKeeper.UI.MainWindow" Title="FileVersionKeeper" Width="960" Height="800" MinWidth="700" MinHeight="600">
+  <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="16" RowSpacing="10">
+    <TextBlock Text="FileVersionKeeper — video processing" FontSize="22" FontWeight="SemiBold"/>
+    <TabControl Name="Options" Grid.Row="1">
       <TabItem Header="Processing">
-        <ScrollViewer>
-          <StackPanel Spacing="10" Margin="8">
-            <TextBlock Text="Root folder"/>
-            <TextBox Name="RootFolderText" PlaceholderText="/path/to/root"/>
-
-            <TextBlock Text="Subfolder or single file (optional)"/>
-            <TextBox Name="ScopeText" PlaceholderText="/path/to/subfolder-or-file"/>
-
-            <TextBlock Text="Processor"/>
-            <ComboBox Name="ProcessorCombo" Width="250">
-              <ComboBoxItem Content="HandBrakeCLI" IsSelected="True"/>
-              <ComboBoxItem Content="FFmpeg"/>
-            </ComboBox>
-
-            <TextBlock Text="Resolution"/>
-            <ComboBox Name="ResolutionCombo" Width="250">
-              <ComboBoxItem Content="Same as original" IsSelected="True"/>
-              <ComboBoxItem Content="50%"/>
-              <ComboBoxItem Content="2K"/>
-              <ComboBoxItem Content="4K"/>
-            </ComboBox>
-
-            <TextBlock Text="Codec"/>
-            <TextBox Name="CodecText" Text="h264"/>
-
-            <TextBlock Text="Required size reduction (%)"/>
-            <TextBox Name="ReductionText" Text="10"/>
-
-            <CheckBox Name="HardwareCheck" Content="Enable hardware acceleration"/>
-            <CheckBox Name="DeleteCheck" Content="Delete original only after verification and success criteria pass"/>
-          </StackPanel>
-        </ScrollViewer>
+        <ScrollViewer><StackPanel Spacing="8" Margin="8">
+          <TextBlock Text="Root folder"/>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Name="RootFolderText"/><Button Grid.Column="1" Name="RootPicker" Content="Choose root…"/></Grid>
+          <TextBlock Text="Input file or batch folder (empty means root)"/>
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"><TextBox Name="ScopeText"/><Button Grid.Column="1" Name="FilePicker" Content="Choose file…"/><Button Grid.Column="2" Name="FolderPicker" Content="Choose folder…"/></Grid>
+          <TextBlock Text="Processor"/>
+          <ComboBox Name="ProcessorCombo" SelectedIndex="0"><ComboBoxItem Content="HandBrakeCLI"/><ComboBoxItem Content="FFmpeg"/></ComboBox>
+          <TextBlock Name="ProcessorInfo" TextWrapping="Wrap"/>
+          <TextBlock Text="Container"/><ComboBox Name="ContainerCombo" SelectedIndex="0"><ComboBoxItem Content="mkv"/><ComboBoxItem Content="mp4"/></ComboBox>
+          <TextBlock Text="Video codec"/><ComboBox Name="CodecCombo" SelectedIndex="0"><ComboBoxItem Content="h264"/><ComboBoxItem Content="h265"/></ComboBox>
+          <TextBlock Text="Quality (0–51; lower is higher quality)"/><TextBox Name="QualityText" Text="22"/>
+          <CheckBox Name="HardwareCheck" Content="Intel QSV hardware encoding (requires supported hardware and tool build)"/>
+          <TextBlock Text="Resolution"/><ComboBox Name="ResolutionCombo" SelectedIndex="0"><ComboBoxItem Content="Same as original"/><ComboBoxItem Content="Percentage"/><ComboBoxItem Content="2K"/><ComboBoxItem Content="4K"/></ComboBox>
+          <TextBlock Text="Percentage of original (when Percentage is selected; 0–400)"/><TextBox Name="PercentageText" Text="50"/>
+          <TextBlock Text="Changed resolutions are probed before processing; upscaling requires confirmation." TextWrapping="Wrap"/>
+          <TextBlock Text="Required size reduction (%)"/><TextBox Name="ReductionText" Text="10"/>
+          <CheckBox Name="DeleteCheck" Content="Delete original only after mandatory verification and size reduction pass"/>
+        </StackPanel></ScrollViewer>
       </TabItem>
-
       <TabItem Header="Verification">
-        <StackPanel Spacing="10" Margin="8">
-          <TextBlock Text="Verification method"/>
-          <ComboBox Name="VerifierCombo" Width="300">
-            <ComboBoxItem Content="Algorithmic (FFmpeg adaptive frames)" IsSelected="True"/>
-            <ComboBoxItem Content="Ollama local vision model"/>
-          </ComboBox>
-
-          <TextBlock Text="Ollama endpoint"/>
-          <TextBox Name="OllamaEndpointText" Text="http://localhost:11434"/>
-
-          <TextBlock Text="Ollama vision model"/>
-          <TextBox Name="OllamaModelText" Text="llava"/>
-
-          <TextBlock Text="Verification is mandatory before automatic deletion."
-                     TextWrapping="Wrap"/>
+        <StackPanel Spacing="8" Margin="8">
+          <TextBlock Text="Verification is mandatory before automatic deletion." TextWrapping="Wrap"/>
+          <TextBlock Text="Verification method"/><ComboBox Name="VerifierCombo" SelectedIndex="0"><ComboBoxItem Content="Algorithmic (FFmpeg adaptive frames)"/><ComboBoxItem Content="Ollama local vision model"/></ComboBox>
+          <TextBlock Text="Algorithmic minimum match (%)"/><TextBox Name="MatchText" Text="92"/>
+          <TextBlock Text="Ollama endpoint (local loopback only)"/><TextBox Name="OllamaEndpointText" Text="http://localhost:11434"/>
+          <TextBlock Text="Ollama vision model (install and run Ollama locally with this model)"/><TextBox Name="OllamaModelText" Text="llava"/>
         </StackPanel>
       </TabItem>
-
       <TabItem Header="Settings">
-        <StackPanel Spacing="10" Margin="8">
-          <TextBlock Text="Database JSON format"/>
-          <ComboBox Name="JsonFormatCombo" Width="250">
-            <ComboBoxItem Content="Compact" IsSelected="True"/>
-            <ComboBoxItem Content="Formatted"/>
-          </ComboBox>
-
-          <TextBlock Text="Configured checksum"/>
-          <TextBox Name="ChecksumText" Text="SHA-256" IsReadOnly="True"/>
-        </StackPanel>
+        <ScrollViewer><StackPanel Spacing="8" Margin="8">
+          <TextBlock Text="HandBrakeCLI executable"/><TextBox Name="HandBrakeText" Text="HandBrakeCLI"/>
+          <TextBlock Text="FFmpeg executable (also used for verification)"/><TextBox Name="FfmpegText" Text="ffmpeg"/>
+          <TextBlock Text="FFprobe executable"/><TextBox Name="FfprobeText" Text="ffprobe"/>
+          <TextBlock Text="Database JSON format"/><ComboBox Name="JsonFormatCombo" SelectedIndex="0"><ComboBoxItem Content="Compact"/><ComboBoxItem Content="Formatted"/></ComboBox>
+          <TextBlock Text="Checksum algorithms (comma-separated: SHA-256, SHA-512, SHA-1, MD5)"/><TextBox Name="ChecksumText" Text="SHA-256"/>
+          <Button Name="SaveButton" Content="Save settings"/>
+          <TextBlock Text="Auto-delete is never saved; it must be enabled for each run." TextWrapping="Wrap"/>
+        </StackPanel></ScrollViewer>
       </TabItem>
     </TabControl>
-
-    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-      <Button Name="SyncButton" Content="Sync folder"/>
+    <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" Height="180" RowSpacing="5">
+      <TextBlock Text="Progress and per-file results"/>
+      <ProgressBar Name="Progress" Grid.Row="1" Height="12" Minimum="0" Maximum="1"/>
+      <ListBox Name="Results" Grid.Row="2"/>
+    </Grid>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+      <Button Name="SyncButton" Content="Sync root"/>
       <Button Name="ProcessButton" Content="Process"/>
-      <TextBlock Name="StatusText" VerticalAlignment="Center" Text="Ready"/>
+      <Button Name="CancelButton" Content="Cancel" IsEnabled="False"/>
+      <TextBlock Name="StatusText" VerticalAlignment="Center" Text="Ready" TextWrapping="Wrap"/>
     </StackPanel>
   </Grid>
 </Window>
