@@ -33,7 +33,7 @@ public sealed partial class MainWindow : Window
             else _logger.Dispose();
         };
         try { ApplySettings(_settings.Load()); }
-        catch (Exception ex) { SetStatus($"Could not load settings: {ex.Message}. Existing settings were not overwritten."); }
+        catch (Exception ex) { _logger.Write($"Settings load failed ({ex.GetType().Name})."); SetStatus($"Could not load settings: {ex.Message}. Existing settings were not overwritten."); }
         UpdateProcessorInfo();
     }
 
@@ -74,8 +74,8 @@ public sealed partial class MainWindow : Window
 
     private void SaveSettings()
     {
-        try { _settings.Save(ReadSettings()); SetStatus("Settings saved."); }
-        catch (Exception ex) { SetStatus($"Could not save settings: {ex.Message}"); }
+        try { _settings.Save(ReadSettings()); _logger.Write("Settings saved."); SetStatus("Settings saved."); }
+        catch (Exception ex) { _logger.Write($"Settings save failed ({ex.GetType().Name})."); SetStatus($"Could not save settings: {ex.Message}"); }
     }
 
     private async Task PickFolderAsync(bool root)
@@ -131,7 +131,7 @@ public sealed partial class MainWindow : Window
         try
         {
             SetStatus("Synchronizing root…");
-            var result = await Workflow.SyncAsync(settings, _operation!.Token);
+            var result = await Workflow.SyncAsync(settings, _operation!.Token, _logger);
             foreach (var item in result.Added) AddResult($"Added: {item}");
             foreach (var item in result.Moved) AddResult($"Moved: {item}");
             foreach (var item in result.Missing) AddResult($"Missing: {item}");
@@ -174,11 +174,11 @@ public sealed partial class MainWindow : Window
                 AddResult($"{(outcome.Success ? "OK" : "FAILED")}: {outcome.InputPath} — {outcome.Message} (original {(outcome.OriginalDeleted ? "deleted" : "retained")})");
                 SetStatus($"Processing… completed files: {_completed}");
             });
-            var outcomes = await Workflow.RunAsync(settings, request, progress, _operation!.Token);
+            var outcomes = await Workflow.RunAsync(settings, request, progress, _operation!.Token, logger: _logger);
             SetStatus($"Finished: {outcomes.Count} files/results; {outcomes.Count(o => !o.Success)} failed.");
         }
-        catch (OperationCanceledException) { SetStatus("Processing cancelled; completed results remain above."); }
-        catch (Exception ex) { SetStatus($"Processing failed: {ex.Message}"); }
+        catch (OperationCanceledException) { _logger.Write("Processing operation cancelled."); SetStatus("Processing cancelled; completed results remain above."); }
+        catch (Exception ex) { _logger.Write($"Processing operation failed ({ex.GetType().Name})."); SetStatus($"Processing failed: {ex.Message}"); }
         finally { EndOperation(); }
     }
 
@@ -196,7 +196,7 @@ public sealed partial class MainWindow : Window
         return await dialog.ShowDialog<bool>(this);
     }
 
-    private void AddResult(string message) { _results.Add(message); RefreshResults(); _logger.Write(message); }
+    private void AddResult(string message) { _results.Add(message); RefreshResults(); }
     private void RefreshResults() => C<ListBox>("Results").ItemsSource = _results.ToArray();
-    private void SetStatus(string status) { C<TextBlock>("StatusText").Text = status; _logger.Write(status); }
+    private void SetStatus(string status) { C<TextBlock>("StatusText").Text = status; }
 }

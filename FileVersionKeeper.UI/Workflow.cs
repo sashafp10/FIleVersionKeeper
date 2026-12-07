@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Globalization;
 using FileVersionKeeper.Core;
 
@@ -29,21 +30,45 @@ public sealed record UiSettings
 
 public sealed class UiSettingsStore(string path)
 {
-    public UiSettings Load() => File.Exists(path)
-        ? JsonSerializer.Deserialize<UiSettings>(File.ReadAllText(path)) ?? throw new InvalidDataException("Settings are empty.")
-        : new UiSettings();
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+
+    public UiSettings Load()
+    {
+        string json;
+        try { json = File.ReadAllText(path); }
+        catch (FileNotFoundException) { return new UiSettings(); }
+        catch (DirectoryNotFoundException) { return new UiSettings(); }
+        var settings = JsonSerializer.Deserialize<UiSettings>(json, Options) ?? throw new InvalidDataException("Settings are empty.");
+        Validate(settings);
+        return settings;
+    }
 
     public void Save(UiSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+        Validate(settings);
         var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
         Directory.CreateDirectory(directory);
         var staging = Path.Combine(directory, $".settings-{Guid.NewGuid():N}.pending");
         try
         {
-            File.WriteAllText(staging, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(staging, JsonSerializer.Serialize(settings, Options));
             File.Move(staging, path, true);
         }
         finally { if (File.Exists(staging)) File.Delete(staging); }
+    }
+
+    private static void Validate(UiSettings settings)
+    {
+        if (typeof(UiSettings).GetProperties().Any(p => p.PropertyType == typeof(string) && p.GetValue(settings) is null) ||
+            settings.Processor is < 0 or > 1 || settings.Verifier is < 0 or > 1 ||
+            settings.Container is < 0 or > 1 || settings.Codec is < 0 or > 1 ||
+            settings.Resolution is < 0 or > 3 || settings.JsonFormat is < 0 or > 1)
+            throw new InvalidDataException("Settings contain invalid or null values.");
     }
 }
 
@@ -169,28 +194,55 @@ public static class Workflow
 
     public static async Task<IReadOnlyList<FileProcessingOutcome>> RunAsync(UiSettings settings,
         ProcessingBatchRequest request, IProgress<FileProcessingOutcome> progress, CancellationToken token,
-        IVideoProcessor? processor = null, IVideoVerifier? verifier = null)
+        IVideoProcessor? processor = null, IVideoVerifier? verifier = null, SessionLogger? logger = null)
     {
-        var probe = new FfprobeMediaProbe(settings.Ffprobe);
-        processor ??= settings.Processor == 0
-            ? ExternalVideoProcessor.HandBrakeCli(settings.HandBrake, probe: probe)
-            : ExternalVideoProcessor.Ffmpeg(settings.Ffmpeg, probe: probe);
-        using var http = new HttpClient();
-        if (verifier is null && settings.Verifier == 0)
+        logger?.Write($"Processing started: processor {(settings.Processor == 0 ? "HandBrakeCLI" : "FFmpeg")}; " +
+                      $"verifier {(settings.Verifier == 0 ? "algorithmic" : "Ollama")}; " +
+                      $"required reduction {request.RequiredReductionPercent}%; auto-delete {(request.AutoDelete ? "enabled" : "disabled")}.");
+        try
         {
-            if (!double.TryParse(settings.Match, NumberStyles.Float, CultureInfo.InvariantCulture, out var match) || !double.IsFinite(match) || match is < 0 or > 100)
-                throw new ArgumentException("Algorithmic minimum match must be between 0 and 100.");
-            verifier = new FfmpegFrameVerifier(settings.Ffmpeg, settings.Ffprobe, match, probe: probe);
+            var probe = new FfprobeMediaProbe(settings.Ffprobe);
+            processor ??= settings.Processor == 0
+                ? ExternalVideoProcessor.HandBrakeCli(settings.HandBrake, probe: probe)
+                : ExternalVideoProcessor.Ffmpeg(settings.Ffmpeg, probe: probe);
+            using var http = new HttpClient();
+            if (verifier is null && settings.Verifier == 0)
+            {
+                if (!double.TryParse(settings.Match, NumberStyles.Float, CultureInfo.InvariantCulture, out var match) || !double.IsFinite(match) || match is < 0 or > 100)
+                    throw new ArgumentException("Algorithmic minimum match must be between 0 and 100.");
+                verifier = new FfmpegFrameVerifier(settings.Ffmpeg, settings.Ffprobe, match, probe: probe);
+            }
+            else if (verifier is null) verifier = new OllamaVideoVerifier(http, settings.OllamaEndpoint, settings.OllamaModel, settings.Ffmpeg, settings.Ffprobe, probe: probe);
+            var orchestrator = new ProcessingOrchestrator(processor, verifier);
+            var results = await Task.Run(() => orchestrator.ProcessAsync(request, new OutcomeProgress(progress, logger), token), token);
+            logger?.Write($"Processing completed: {results.Count} results, {results.Count(r => !r.Success)} failed.");
+            return results;
         }
-        else if (verifier is null) verifier = new OllamaVideoVerifier(http, settings.OllamaEndpoint, settings.OllamaModel, settings.Ffmpeg, settings.Ffprobe, probe: probe);
-        var orchestrator = new ProcessingOrchestrator(processor, verifier);
-        return await Task.Run(() => orchestrator.ProcessAsync(request, progress, token), token);
+        catch (OperationCanceledException) { logger?.Write("Processing cancelled."); throw; }
+        catch (Exception ex) { logger?.Write($"Processing failed ({ex.GetType().Name})."); throw; }
     }
 
-    public static Task<SyncResult> SyncAsync(UiSettings settings, CancellationToken token)
+    private sealed class OutcomeProgress(IProgress<FileProcessingOutcome> progress, SessionLogger? logger) : IProgress<FileProcessingOutcome>
     {
-        Workflow.ValidateScope(settings.Root, "");
-        var algorithms = Algorithms(settings);
-        return Task.Run(() => new FolderSyncService().SyncAsync(settings.Root, Format(settings), token, algorithms), token);
+        public void Report(FileProcessingOutcome value)
+        {
+            logger?.WriteOutcome(value);
+            progress.Report(value);
+        }
+    }
+
+    public static async Task<SyncResult> SyncAsync(UiSettings settings, CancellationToken token, SessionLogger? logger = null)
+    {
+        logger?.Write("Synchronization started.");
+        try
+        {
+            ValidateScope(settings.Root, "");
+            var algorithms = Algorithms(settings);
+            var result = await Task.Run(() => new FolderSyncService().SyncAsync(settings.Root, Format(settings), token, algorithms), token);
+            logger?.Write($"Synchronization completed: {result.Added.Count} added, {result.Moved.Count} moved, {result.Missing.Count} missing, {result.Incomplete.Count} incomplete, {result.Conflicts.Count} conflicts.");
+            return result;
+        }
+        catch (OperationCanceledException) { logger?.Write("Synchronization cancelled."); throw; }
+        catch (Exception ex) { logger?.Write($"Synchronization failed ({ex.GetType().Name})."); throw; }
     }
 }
