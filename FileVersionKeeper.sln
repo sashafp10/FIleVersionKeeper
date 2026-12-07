@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FileVersionKeeper.Core", "FileVersionKeeper.Core\FileVersionKeeper.Core.csproj", "{0F3CD742-6FB1-4C4A-87E9-8A79AA706291}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FileVersionKeeper.UI", "FileVersionKeeper.UI\FileVersionKeeper.UI.csproj", "{63CBD86A-435F-46F2-9E44-1E3E41CF654D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FileVersionKeeper.Tests", "FileVersionKeeper.Tests\FileVersionKeeper.Tests.csproj", "{60A9B491-1777-4923-9F1C-9BBBD9B84ACE}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0F3CD742-6FB1-4C4A-87E9-8A79AA706291}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F3CD742-6FB1-4C4A-87E9-8A79AA706291}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F3CD742-6FB1-4C4A-87E9-8A79AA706291}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F3CD742-6FB1-4C4A-87E9-8A79AA706291}.Release|Any CPU.Build.0 = Release|Any CPU
+		{63CBD86A-435F-46F2-9E44-1E3E41CF654D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{63CBD86A-435F-46F2-9E44-1E3E41CF654D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{63CBD86A-435F-46F2-9E44-1E3E41CF654D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{63CBD86A-435F-46F2-9E44-1E3E41CF654D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{60A9B491-1777-4923-9F1C-9BBBD9B84ACE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{60A9B491-1777-4923-9F1C-9BBBD9B84ACE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{60A9B491-1777-4923-9F1C-9BBBD9B84ACE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{60A9B491-1777-4923-9F1C-9BBBD9B84ACE}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

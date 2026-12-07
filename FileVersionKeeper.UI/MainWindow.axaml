@@ -1,0 +1,89 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FileVersionKeeper.UI.MainWindow"
+        Title="FileVersionKeeper"
+        Width="920"
+        Height="620">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+    <TextBlock Grid.Row="0"
+               Text="FileVersionKeeper"
+               FontSize="24"
+               FontWeight="SemiBold"
+               Margin="0,0,0,12"/>
+
+    <TabControl Grid.Row="1">
+      <TabItem Header="Processing">
+        <ScrollViewer>
+          <StackPanel Spacing="10" Margin="8">
+            <TextBlock Text="Root folder"/>
+            <TextBox Name="RootFolderText" PlaceholderText="/path/to/root"/>
+
+            <TextBlock Text="Subfolder or single file (optional)"/>
+            <TextBox Name="ScopeText" PlaceholderText="/path/to/subfolder-or-file"/>
+
+            <TextBlock Text="Processor"/>
+            <ComboBox Name="ProcessorCombo" Width="250">
+              <ComboBoxItem Content="HandBrakeCLI" IsSelected="True"/>
+              <ComboBoxItem Content="FFmpeg"/>
+            </ComboBox>
+
+            <TextBlock Text="Resolution"/>
+            <ComboBox Name="ResolutionCombo" Width="250">
+              <ComboBoxItem Content="Same as original" IsSelected="True"/>
+              <ComboBoxItem Content="50%"/>
+              <ComboBoxItem Content="2K"/>
+              <ComboBoxItem Content="4K"/>
+            </ComboBox>
+
+            <TextBlock Text="Codec"/>
+            <TextBox Name="CodecText" Text="h264"/>
+
+            <TextBlock Text="Required size reduction (%)"/>
+            <TextBox Name="ReductionText" Text="10"/>
+
+            <CheckBox Name="HardwareCheck" Content="Enable hardware acceleration"/>
+            <CheckBox Name="DeleteCheck" Content="Delete original only after verification and success criteria pass"/>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Verification">
+        <StackPanel Spacing="10" Margin="8">
+          <TextBlock Text="Verification method"/>
+          <ComboBox Name="VerifierCombo" Width="300">
+            <ComboBoxItem Content="Algorithmic (FFmpeg adaptive frames)" IsSelected="True"/>
+            <ComboBoxItem Content="Ollama local vision model"/>
+          </ComboBox>
+
+          <TextBlock Text="Ollama endpoint"/>
+          <TextBox Name="OllamaEndpointText" Text="http://localhost:11434"/>
+
+          <TextBlock Text="Ollama vision model"/>
+          <TextBox Name="OllamaModelText" Text="llava"/>
+
+          <TextBlock Text="Verification is mandatory before automatic deletion."
+                     TextWrapping="Wrap"/>
+        </StackPanel>
+      </TabItem>
+
+      <TabItem Header="Settings">
+        <StackPanel Spacing="10" Margin="8">
+          <TextBlock Text="Database JSON format"/>
+          <ComboBox Name="JsonFormatCombo" Width="250">
+            <ComboBoxItem Content="Compact" IsSelected="True"/>
+            <ComboBoxItem Content="Formatted"/>
+          </ComboBox>
+
+          <TextBlock Text="Configured checksum"/>
+          <TextBox Name="ChecksumText" Text="SHA-256" IsReadOnly="True"/>
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+      <Button Name="SyncButton" Content="Sync folder"/>
+      <Button Name="ProcessButton" Content="Process"/>
+      <TextBlock Name="StatusText" VerticalAlignment="Center" Text="Ready"/>
+    </StackPanel>
+  </Grid>
+</Window>
