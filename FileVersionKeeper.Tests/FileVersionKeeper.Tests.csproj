@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FileVersionKeeper.Core\FileVersionKeeper.Core.csproj" />
+    <ProjectReference Include="..\FileVersionKeeper.UI\FileVersionKeeper.UI.csproj" />
   </ItemGroup>
 
 </Project>
